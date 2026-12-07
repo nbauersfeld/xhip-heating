@@ -72,10 +72,7 @@ h1 small.warn { color: var(--warn); font-weight: 600; }
 .balken::after { content: ""; position: absolute; left: calc(50% - 1px); top: 0; bottom: 0; width: 2px; background: var(--muted); }
 .balken i { position: absolute; top: 0; bottom: 0; background: var(--akzent); transition: width 0.4s; }
 .abstand.ueber .balken i { background: var(--ueber); }
-.abstand.ueber { color: var(--ueber); }
-.abstand.da { color: var(--ok); }
 .abstand.da .balken i { background: var(--ok); }
-.abstand span { min-width: 8.5em; text-align: right; }
 @keyframes drehen { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .drehen { animation: none; } }
 </style>
@@ -213,12 +210,12 @@ function abstand(ist, soll) {
   const fehlt = soll - ist, anteil = Math.min(1, Math.abs(fehlt) / SPANNE_K) * 50;
   // das Thermostat regelt um wenige Zehntel: so nah gilt als erreicht
   const art = fehlt > 0.2 ? "" : fehlt < -0.2 ? " ueber" : " da";
-  // sachlich (07.12., Nutzer: „lass das drüber weg“)
+  // nur für Bildschirmleser: sichtbar sagen es Richtung und Farbe (07.12., Nutzer: „schreibe nix, nutze farbe“)
   const wort = fehlt > 0.2 ? `${kelvin(fehlt)} unter Soll` : fehlt < -0.2 ? `${kelvin(-fehlt)} über Soll` : "Soll erreicht";
   const lage = fehlt > 0 ? `right:50%;width:${anteil.toFixed(1)}%` : `left:50%;width:${anteil.toFixed(1)}%`;
   return `<div class="abstand${art}"><div class="balken" role="meter" aria-label="Ist zu Soll"`
     + ` aria-valuemin="${-SPANNE_K}" aria-valuemax="${SPANNE_K}" aria-valuenow="${(ist - soll).toFixed(1)}" aria-valuetext="${wort}">`
-    + `<i style="${lage}"></i></div><span>${wort}</span></div>`;
+    + `<i style="${lage}"></i></div></div>`;
 }
 const ikon = (name, extra = "") => `<svg class="ic${extra}" viewBox="0 0 24 24" aria-hidden="true">${PFADE[name]}</svg>`;
 const FENSTER = {OPEN: "Fenster offen", TILTED: "Fenster gekippt", CLOSED: "Fenster zu"};
