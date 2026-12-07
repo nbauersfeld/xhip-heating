@@ -35,6 +35,9 @@ body {
 }
 h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 1rem; display: flex; justify-content: space-between; align-items: baseline; }
 h1 small { font-size: 0.85rem; font-weight: 400; color: var(--muted); }
+/* Farbe mit Zeichen davor (● / ⚠): nicht allein die Farbe sagt es */
+h1 small.ok { color: var(--ok); }
+h1 small.warn { color: var(--warn); font-weight: 600; }
 .raum { background: var(--karte); border: 1px solid var(--rand); border-radius: 14px; padding: 14px 16px; margin: 0 0 12px; }
 .kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .kopf b { font-size: 1.15rem; font-weight: 600; }
@@ -175,7 +178,9 @@ function ankommen(inhalt) {
 const FENSTER = {OPEN: "Fenster offen", TILTED: "Fenster gekippt", CLOSED: "Fenster zu"};
 function zeigen() {
   const ort = document.getElementById("raeume"), unten = document.getElementById("stand");
-  document.getElementById("verbindung").textContent = !z ? "" : verbunden ? "● verbunden" : "⚠ keine Verbindung";
+  const pille = document.getElementById("verbindung");
+  pille.textContent = !z ? "" : verbunden ? "● verbunden" : "⚠ keine Verbindung";
+  pille.className = !z ? "" : verbunden ? "ok" : "warn";   // 07.12.: war immer grau
   if (!z) {
     ort.innerHTML = "";
     unten.textContent = "Noch kein Schlüssel: den Link aus xhip öffnen ('notify heat').";
