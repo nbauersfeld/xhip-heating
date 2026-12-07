@@ -57,6 +57,23 @@ h1 small.warn { color: var(--warn); font-weight: 600; }
 .zeile.ok { color: var(--ok); }
 #stand { color: var(--muted); font-size: 0.95rem; margin: 4px 0 0; min-height: 1.3em; }
 #stand.warn { color: var(--warn); font-weight: 600; }
+/* Symbole: Linien-Icons in Textfarbe (07.12., Nutzer: „wenn dann nur moderne icons“) */
+.ic { width: 1.1em; height: 1.1em; vertical-align: -0.2em; margin-right: 0.3em;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.stellen button .ic { width: 1.6rem; height: 1.6rem; margin: 0; vertical-align: middle; stroke-width: 2.2; }
+.punkt { display: inline-block; width: 0.55em; height: 0.55em; border-radius: 50%; background: currentColor;
+  margin-right: 0.4em; vertical-align: 0.05em; box-shadow: 0 0 0 0.2em color-mix(in srgb, currentColor 25%, transparent); }
+.drehen { animation: drehen 0.9s linear infinite; }
+/* Abstand Ist zu Soll (07.12., Nutzer: „abstand soll ist pro kachel als progress“):
+   voll = Soll erreicht, leer = 5 K und mehr darunter; daneben in Worten */
+.abstand { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; font-size: 0.85rem; color: var(--muted); }
+.balken { flex: 1; height: 8px; border-radius: 4px; background: var(--knopf); border: 1px solid var(--rand); overflow: hidden; }
+.balken i { display: block; height: 100%; border-radius: 4px; background: var(--akzent); transition: width 0.4s; }
+.abstand.da .balken i { background: var(--ok); }
+.abstand.da { color: var(--ok); }
+.abstand span { min-width: 6.5em; text-align: right; }
+@keyframes drehen { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .drehen { animation: none; } }
 </style>
 </head>
 <body>
@@ -152,7 +169,7 @@ async function stellen(raum) {
     await senden({art: "soll", raum, soll: wunsch[raum], nr});
   } catch (e) {
     delete offen[raum]; delete wunsch[raum];
-    meldung[raum] = {text: "nicht gesendet – keine Verbindung", art: "warn"};
+    meldung[raum] = {text: "nicht gesendet – keine Verbindung", art: "warn", ikon: "funkweg"};
   }
   zeigen();
 }
@@ -168,18 +185,40 @@ function ankommen(inhalt) {
     if (inhalt.antwort !== o.nr) continue;
     delete offen[raum];
     if (uhrwerk[raum] == null) delete wunsch[raum];   // inzwischen neu getippt: den Wunsch behalten
-    meldung[raum] = inhalt.fehler ? {text: inhalt.fehler, art: "warn"}
-                                  : {text: "✓ gestellt", art: "ok", bis: Date.now() + 15000};
+    meldung[raum] = inhalt.fehler ? {text: inhalt.fehler, art: "warn", ikon: "kreuz"}
+                                  : {text: "gestellt", art: "ok", ikon: "haken", bis: Date.now() + 15000};
   }
   zeigen();
 }
 
 // --- Anzeige -------------------------------------------------------------------------
+// Linien-Icons (24er-Raster, Strich in Textfarbe), kein Ausrufezeichen, keine Emoji
+const PFADE = {
+  haken: '<path d="M20 6 9 17l-5-5"/>',
+  kreis: '<path d="M21 12a9 9 0 1 1-6.22-8.56"/>',
+  uhr: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  kreuz: '<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>',
+  funkweg: '<path d="M12 20h.01M8.5 16.43a5 5 0 0 1 7 0M5 12.86a10 10 0 0 1 5.17-2.69M19 12.86a10 10 0 0 0-2-1.52M2 8.82a15 15 0 0 1 4.18-2.64M22 8.82a15 15 0 0 0-11.29-3.76M2 2l20 20"/>',
+  minus: '<path d="M5 12h14"/>',
+  plus: '<path d="M5 12h14M12 5v14"/>',
+};
+const SPANNE_K = 5;   // so weit unter Soll ist der Balken leer
+const kelvin = x => x.toFixed(1).replace(".", ",") + " K";
+function abstand(ist, soll) {
+  if (typeof ist !== "number" || typeof soll !== "number") return "";
+  const fehlt = soll - ist, voll = Math.max(0, Math.min(1, 1 - fehlt / SPANNE_K));
+  const da = fehlt <= 0.2;   // das Thermostat regelt um wenige Zehntel
+  const wort = fehlt > 0.2 ? `noch ${kelvin(fehlt)}` : fehlt < -0.2 ? `${kelvin(-fehlt)} drüber` : "erreicht";
+  return `<div class="abstand${da ? " da" : ""}"><div class="balken" role="progressbar" aria-label="Ist zu Soll"`
+    + ` aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(voll * 100)}" aria-valuetext="${wort}">`
+    + `<i style="width:${(voll * 100).toFixed(0)}%"></i></div><span>${wort}</span></div>`;
+}
+const ikon = (name, extra = "") => `<svg class="ic${extra}" viewBox="0 0 24 24" aria-hidden="true">${PFADE[name]}</svg>`;
 const FENSTER = {OPEN: "Fenster offen", TILTED: "Fenster gekippt", CLOSED: "Fenster zu"};
 function zeigen() {
   const ort = document.getElementById("raeume"), unten = document.getElementById("stand");
   const pille = document.getElementById("verbindung");
-  pille.textContent = !z ? "" : verbunden ? "● verbunden" : "keine Verbindung";
+  pille.innerHTML = !z ? "" : verbunden ? '<span class="punkt"></span>verbunden' : ikon("funkweg") + "keine Verbindung";
   pille.className = !z ? "" : verbunden ? "ok" : "warn";   // 07.12.: war immer grau
   if (!z) {
     ort.innerHTML = "";
@@ -197,16 +236,16 @@ function zeigen() {
   for (const [raum, o] of Object.entries(offen)) {
     if (jetzt - o.seit > ANTWORT_S * 1000) {
       delete offen[raum]; delete wunsch[raum];
-      meldung[raum] = {text: "keine Antwort von xhip – läuft der Rechner?", art: "warn"};
+      meldung[raum] = {text: "keine Antwort von xhip – läuft der Rechner?", art: "warn", ikon: "kreuz"};
     }
   }
   ort.innerHTML = ((stand || {}).raeume || []).map(r => {
     const soll = wunsch[r.raum] ?? r.soll, neu = wunsch[r.raum] != null;
     const m = meldung[r.raum] && (!meldung[r.raum].bis || meldung[r.raum].bis > jetzt) ? meldung[r.raum] : null;
-    let zeile, art = "";
-    if (uhrwerk[r.raum] != null) zeile = "wird gleich gesendet …";
-    else if (offen[r.raum]) zeile = "wird gesendet …";   // ohne Eieruhr (07.12., Nutzer: „hässlich“)
-    else if (m) { zeile = m.text; art = m.art; }
+    let zeile, art = "", bild = "";
+    if (uhrwerk[r.raum] != null) { zeile = "wird gleich gesendet"; bild = ikon("uhr"); }
+    else if (offen[r.raum]) { zeile = "wird gesendet"; bild = ikon("kreis", " drehen"); }   // statt Eieruhr („hässlich“)
+    else if (m) { zeile = m.text; art = m.art; bild = m.ikon ? ikon(m.ikon) : ""; }
     else {
       const teile = [];
       if (r.modus === "AUTOMATIC") teile.push("Automatik – Tippen stellt auf manuell");
@@ -218,10 +257,11 @@ function zeigen() {
     const sperre = !r.kann || !verbunden ? " disabled" : "";
     return `<section class="raum"><div class="kopf"><b>${raum}</b>`
       + `<span>jetzt ${grad(r.ist, 1)}${r.feuchte == null ? "" : " · " + r.feuchte + " %"}</span></div>`
-      + `<div class="stellen"><button type="button" data-raum="${raum}" data-r="-1" aria-label="${raum} kälter"${sperre}>−</button>`
+      + `<div class="stellen"><button type="button" data-raum="${raum}" data-r="-1" aria-label="${raum} kälter"${sperre}>${ikon("minus")}</button>`
       + `<div class="soll${neu ? " neu" : ""}" aria-live="polite">${grad(soll)}<small>Soll</small></div>`
-      + `<button type="button" data-raum="${raum}" data-r="1" aria-label="${raum} wärmer"${sperre}>+</button></div>`
-      + `<div class="zeile ${art}">${esc(zeile)}</div></section>`;
+      + `<button type="button" data-raum="${raum}" data-r="1" aria-label="${raum} wärmer"${sperre}>${ikon("plus")}</button></div>`
+      + abstand(r.ist, soll)
+      + `<div class="zeile ${art}">${bild}${esc(zeile)}</div></section>`;
   }).join("");
   if (!stand) {
     unten.textContent = verbunden ? "frage xhip …" : "verbinde …";
