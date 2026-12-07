@@ -17,14 +17,14 @@
    unterschrieben an ein ntfy-Thema, xhip holt sie ab, stellt und antwortet mit dem Stand */
 :root {
   --bg: #f9f9f7; --karte: #ffffff; --rand: #e2e1dc; --text: #1d1d1b; --muted: #6b6b66;
-  --warn: #a35200; --ok: #2b7a3d; --akzent: #c4561b; --knopf: #f1efe9;
+  --warn: #a35200; --ok: #2b7a3d; --ueber: #2a78d6; --akzent: #c4561b; --knopf: #f1efe9;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --bg: #141413; --karte: #1e1e1c; --rand: #33332f; --text: #f2f2ee;
-    --muted: #a3a39c; --warn: #f0a050; --ok: #7fcf8f; --akzent: #f08a4b; --knopf: #2a2a27; }
+    --muted: #a3a39c; --warn: #f0a050; --ok: #7fcf8f; --ueber: #6aa8ee; --akzent: #f08a4b; --knopf: #2a2a27; }
 }
 :root[data-theme="dark"] { --bg: #141413; --karte: #1e1e1c; --rand: #33332f; --text: #f2f2ee;
-  --muted: #a3a39c; --warn: #f0a050; --ok: #7fcf8f; --akzent: #f08a4b; --knopf: #2a2a27; }
+  --muted: #a3a39c; --warn: #f0a050; --ok: #7fcf8f; --ueber: #6aa8ee; --akzent: #f08a4b; --knopf: #2a2a27; }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
@@ -64,14 +64,18 @@ h1 small.warn { color: var(--warn); font-weight: 600; }
 .punkt { display: inline-block; width: 0.55em; height: 0.55em; border-radius: 50%; background: currentColor;
   margin-right: 0.4em; vertical-align: 0.05em; box-shadow: 0 0 0 0.2em color-mix(in srgb, currentColor 25%, transparent); }
 .drehen { animation: drehen 0.9s linear infinite; }
-/* Abstand Ist zu Soll (07.12., Nutzer: „abstand soll ist pro kachel als progress“):
-   voll = Soll erreicht, leer = 5 K und mehr darunter; daneben in Worten */
+/* Abstand Ist zu Soll (07.12., Nutzer: „abstand soll ist pro kachel als progress“): Soll ist die
+   Mitte, zu kalt wächst orange nach links, zu warm blau nach rechts, 3 K bis zum Rand; daneben in
+   Worten. Erst war voll = erreicht - wärmer als Soll stand dann immer voll da („immer voll“) */
 .abstand { display: flex; align-items: center; gap: 10px; margin: 4px 0 8px; font-size: 0.85rem; color: var(--muted); }
-.balken { flex: 1; height: 8px; border-radius: 4px; background: var(--knopf); border: 1px solid var(--rand); overflow: hidden; }
-.balken i { display: block; height: 100%; border-radius: 4px; background: var(--akzent); transition: width 0.4s; }
-.abstand.da .balken i { background: var(--ok); }
+.balken { flex: 1; position: relative; height: 10px; border-radius: 5px; background: var(--knopf); border: 1px solid var(--rand); overflow: hidden; }
+.balken::after { content: ""; position: absolute; left: calc(50% - 1px); top: 0; bottom: 0; width: 2px; background: var(--muted); }
+.balken i { position: absolute; top: 0; bottom: 0; background: var(--akzent); transition: width 0.4s; }
+.abstand.ueber .balken i { background: var(--ueber); }
+.abstand.ueber { color: var(--ueber); }
 .abstand.da { color: var(--ok); }
-.abstand span { min-width: 6.5em; text-align: right; }
+.abstand.da .balken i { background: var(--ok); }
+.abstand span { min-width: 8.5em; text-align: right; }
 @keyframes drehen { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .drehen { animation: none; } }
 </style>
@@ -202,16 +206,19 @@ const PFADE = {
   minus: '<path d="M5 12h14"/>',
   plus: '<path d="M5 12h14M12 5v14"/>',
 };
-const SPANNE_K = 5;   // so weit unter Soll ist der Balken leer
+const SPANNE_K = 3;   // so weit vom Soll reicht der Balken bis an den Rand
 const kelvin = x => x.toFixed(1).replace(".", ",") + " K";
 function abstand(ist, soll) {
   if (typeof ist !== "number" || typeof soll !== "number") return "";
-  const fehlt = soll - ist, voll = Math.max(0, Math.min(1, 1 - fehlt / SPANNE_K));
-  const da = fehlt <= 0.2;   // das Thermostat regelt um wenige Zehntel
-  const wort = fehlt > 0.2 ? `noch ${kelvin(fehlt)}` : fehlt < -0.2 ? `${kelvin(-fehlt)} drüber` : "erreicht";
-  return `<div class="abstand${da ? " da" : ""}"><div class="balken" role="progressbar" aria-label="Ist zu Soll"`
-    + ` aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(voll * 100)}" aria-valuetext="${wort}">`
-    + `<i style="width:${(voll * 100).toFixed(0)}%"></i></div><span>${wort}</span></div>`;
+  const fehlt = soll - ist, anteil = Math.min(1, Math.abs(fehlt) / SPANNE_K) * 50;
+  // das Thermostat regelt um wenige Zehntel: so nah gilt als erreicht
+  const art = fehlt > 0.2 ? "" : fehlt < -0.2 ? " ueber" : " da";
+  // sachlich (07.12., Nutzer: „lass das drüber weg“)
+  const wort = fehlt > 0.2 ? `${kelvin(fehlt)} unter Soll` : fehlt < -0.2 ? `${kelvin(-fehlt)} über Soll` : "Soll erreicht";
+  const lage = fehlt > 0 ? `right:50%;width:${anteil.toFixed(1)}%` : `left:50%;width:${anteil.toFixed(1)}%`;
+  return `<div class="abstand${art}"><div class="balken" role="meter" aria-label="Ist zu Soll"`
+    + ` aria-valuemin="${-SPANNE_K}" aria-valuemax="${SPANNE_K}" aria-valuenow="${(ist - soll).toFixed(1)}" aria-valuetext="${wort}">`
+    + `<i style="${lage}"></i></div><span>${wort}</span></div>`;
 }
 const ikon = (name, extra = "") => `<svg class="ic${extra}" viewBox="0 0 24 24" aria-hidden="true">${PFADE[name]}</svg>`;
 const FENSTER = {OPEN: "Fenster offen", TILTED: "Fenster gekippt", CLOSED: "Fenster zu"};
