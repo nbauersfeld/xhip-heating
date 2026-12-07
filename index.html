@@ -205,7 +205,7 @@ function zeigen() {
     const m = meldung[r.raum] && (!meldung[r.raum].bis || meldung[r.raum].bis > jetzt) ? meldung[r.raum] : null;
     let zeile, art = "";
     if (uhrwerk[r.raum] != null) zeile = "wird gleich gesendet …";
-    else if (offen[r.raum]) zeile = "⏳ wird gesendet …";
+    else if (offen[r.raum]) zeile = "wird gesendet …";   // ohne Eieruhr (07.12., Nutzer: „hässlich“)
     else if (m) { zeile = m.text; art = m.art; }
     else {
       const teile = [];
