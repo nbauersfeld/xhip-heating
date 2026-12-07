@@ -35,7 +35,7 @@ body {
 }
 h1 { font-size: 1.25rem; font-weight: 600; margin: 0 0 1rem; display: flex; justify-content: space-between; align-items: baseline; }
 h1 small { font-size: 0.85rem; font-weight: 400; color: var(--muted); }
-/* Farbe mit Zeichen davor (● / ⚠): nicht allein die Farbe sagt es */
+/* Farbe nie allein: die Worte sagen es. Keine Warnschilder (07.12., Nutzer: „bloss keine ! schild!“) */
 h1 small.ok { color: var(--ok); }
 h1 small.warn { color: var(--warn); font-weight: 600; }
 .raum { background: var(--karte); border: 1px solid var(--rand); border-radius: 14px; padding: 14px 16px; margin: 0 0 12px; }
@@ -152,7 +152,7 @@ async function stellen(raum) {
     await senden({art: "soll", raum, soll: wunsch[raum], nr});
   } catch (e) {
     delete offen[raum]; delete wunsch[raum];
-    meldung[raum] = {text: "⚠ nicht gesendet – keine Verbindung", art: "warn"};
+    meldung[raum] = {text: "nicht gesendet – keine Verbindung", art: "warn"};
   }
   zeigen();
 }
@@ -168,7 +168,7 @@ function ankommen(inhalt) {
     if (inhalt.antwort !== o.nr) continue;
     delete offen[raum];
     if (uhrwerk[raum] == null) delete wunsch[raum];   // inzwischen neu getippt: den Wunsch behalten
-    meldung[raum] = inhalt.fehler ? {text: "⚠ " + inhalt.fehler, art: "warn"}
+    meldung[raum] = inhalt.fehler ? {text: inhalt.fehler, art: "warn"}
                                   : {text: "✓ gestellt", art: "ok", bis: Date.now() + 15000};
   }
   zeigen();
@@ -179,7 +179,7 @@ const FENSTER = {OPEN: "Fenster offen", TILTED: "Fenster gekippt", CLOSED: "Fens
 function zeigen() {
   const ort = document.getElementById("raeume"), unten = document.getElementById("stand");
   const pille = document.getElementById("verbindung");
-  pille.textContent = !z ? "" : verbunden ? "● verbunden" : "⚠ keine Verbindung";
+  pille.textContent = !z ? "" : verbunden ? "● verbunden" : "keine Verbindung";
   pille.className = !z ? "" : verbunden ? "ok" : "warn";   // 07.12.: war immer grau
   if (!z) {
     ort.innerHTML = "";
@@ -188,7 +188,7 @@ function zeigen() {
     return;
   }
   if (!window.crypto || !crypto.subtle) {
-    unten.textContent = "⚠ Dieser Browser kann nicht unterschreiben (nur über https).";
+    unten.textContent = "Dieser Browser kann nicht unterschreiben (nur über https).";
     unten.className = "warn";
     return;
   }
@@ -197,7 +197,7 @@ function zeigen() {
   for (const [raum, o] of Object.entries(offen)) {
     if (jetzt - o.seit > ANTWORT_S * 1000) {
       delete offen[raum]; delete wunsch[raum];
-      meldung[raum] = {text: "⚠ keine Antwort von xhip – läuft der Rechner?", art: "warn"};
+      meldung[raum] = {text: "keine Antwort von xhip – läuft der Rechner?", art: "warn"};
     }
   }
   ort.innerHTML = ((stand || {}).raeume || []).map(r => {
@@ -212,7 +212,7 @@ function zeigen() {
       if (r.modus === "AUTOMATIC") teile.push("Automatik – Tippen stellt auf manuell");
       teile.push(r.ventil == null ? null : `Ventil ${Math.round(r.ventil * 100)} %`, FENSTER[r.fenster] || null);
       zeile = teile.filter(Boolean).join(" · ");
-      if (r.fenster === "OPEN" || r.fenster === "TILTED") { zeile = "⚠ " + zeile; art = "warn"; }
+      if (r.fenster === "OPEN" || r.fenster === "TILTED") { art = "warn"; }   // das Wort sagt es, die Farbe hebt es hervor
     }
     const raum = esc(r.raum);
     const sperre = !r.kann || !verbunden ? " disabled" : "";
