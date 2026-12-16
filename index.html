@@ -170,13 +170,15 @@ async function stellen(raum) {
     await senden({art: "soll", raum, soll: wunsch[raum], nr});
   } catch (e) {
     delete offen[raum]; delete wunsch[raum];
-    meldung[raum] = {text: "nicht gesendet – keine Verbindung", art: "warn", ikon: "funkweg"};
+    meldung[raum] = {text: "nicht gesendet", art: "warn", ikon: "kreuz"};
   }
   zeigen();
 }
 
 async function fragen() {
-  try { await senden({art: "frage"}); } catch (e) { verbunden = false; zeigen(); }
+  // Scheitert nur das Senden, steht der Strom trotzdem: nicht "keine Verbindung" zeigen.
+  // 16.12.: ntfy.sh nimmt von fremden Webseiten nichts mehr an (403, "blocked"), lesen geht weiter
+  try { await senden({art: "frage"}); } catch (e) { /* der Stand kommt trotzdem, sobald xhip ihn schickt */ }
 }
 
 function ankommen(inhalt) {
