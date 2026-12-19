@@ -83,14 +83,15 @@ h1 small.warn { color: var(--warn); font-weight: 600; }
 <p id="stand"></p>
 <script>
 "use strict";
-const SCHRITT = 1;          // 07.12.: "1°C schritte reichen"
+const SCHRITT = 0.5;        // 19.12.: "auch 0,5er Schritte" (07.12. hiess es noch "1°C schritte reichen");
+                            // HmIP stellt in halben Grad, xhip rundet ebenso (fernheizung)
 const SOLL_MIN = 5, SOLL_MAX = 30;
 const WARTEN_MS = 2000;     // erst nach dem letzten Tippen senden: fuenfmal + ist ein Befehl
 const ANTWORT_S = 30;       // so lange auf xhip warten, dann sagen, dass nichts kam
 const FRISCH_S = 120;       // juengerer Stand: beim Oeffnen nicht neu fragen (spart Nachrichten)
 const ALT_MIN = 30;         // aelterer Stand: deutlich sagen
 const zahl = (w, st) => w.toLocaleString("de-DE", {minimumFractionDigits: st, maximumFractionDigits: st});
-// Soll ganz (1-Grad-Schritte; ein krummer Wert von frueher mit Stelle), Ist immer mit einer Stelle
+// Soll ganz oder mit ",5" (halbe Grad), Ist immer mit einer Stelle
 const grad = (w, st) => w == null ? "–" : zahl(w, st ?? (Number.isInteger(w) ? 0 : 1)) + " °C";
 const uhr = d => d.toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"});
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
@@ -154,7 +155,9 @@ function tippen(raum, richtung) {
   const r = ((stand || {}).raeume || []).find(x => x.raum === raum);
   if (!r) return;
   const basis = wunsch[raum] ?? r.soll ?? 20;
-  wunsch[raum] = Math.min(SOLL_MAX, Math.max(SOLL_MIN, basis + richtung * SCHRITT));
+  // Auf das Raster: ein krummer Wert aus der HmIP-App (20,3) springt auf 20,5 bzw. 20,0
+  const ziel = richtung > 0 ? (Math.floor(basis / SCHRITT) + 1) * SCHRITT : (Math.ceil(basis / SCHRITT) - 1) * SCHRITT;
+  wunsch[raum] = Math.min(SOLL_MAX, Math.max(SOLL_MIN, ziel));
   delete meldung[raum];
   clearTimeout(uhrwerk[raum]);
   uhrwerk[raum] = setTimeout(() => stellen(raum), WARTEN_MS);
